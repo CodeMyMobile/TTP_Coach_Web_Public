@@ -1006,6 +1006,10 @@
   color: #b45309;
 }
 
+.request-type-tag.private {
+  color: #15803d;
+}
+
 .request-name {
   font-size: 15px;
   color: #1e293b;
@@ -1039,6 +1043,11 @@
 .request-badge.new-player {
   background: #fef3c7;
   color: #b45309;
+}
+
+.request-badge.private {
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .request-actions {

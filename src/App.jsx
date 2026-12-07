@@ -33,6 +33,7 @@ import GoogleCalendarSyncPage from './components/settings/GoogleCalendarSyncPage
 import { coachStripePaymentIntent, updateCoachLessons } from './api/coach';
 import NotificationsPage from './components/notifications/NotificationsPage';
 import NewPlayerRequestPage from './components/dashboard/NewPlayerRequestPage';
+import PrivateLessonRequestPage from './components/dashboard/PrivateLessonRequestPage';
 import UpcomingLessonsPage from './components/dashboard/UpcomingLessonsPage';
 import {
   DEFAULT_PRO_SHOP_TAB,
@@ -324,6 +325,11 @@ function App() {
   const lessonRequestRouteId = lessonRequestRouteMatch?.[1]
     ? decodeURIComponent(lessonRequestRouteMatch[1])
     : '';
+  const privateRequestRouteMatch = currentPath.match(/^\/dashboard\/private-requests\/([^/]+)\/?$/);
+  const isPrivateRequestRoute = Boolean(privateRequestRouteMatch);
+  const privateRequestRouteId = privateRequestRouteMatch?.[1]
+    ? decodeURIComponent(privateRequestRouteMatch[1])
+    : '';
   const shouldShowOnboarding = (!isProfileComplete || isEditingProfile) && isAuthenticated;
 
   useEffect(() => {
@@ -464,7 +470,7 @@ function App() {
       '/earnings/payouts'
     ]);
 
-    if (isLessonDetailRoute || isPlayerDetailRoute || isLessonRequestRoute) {
+    if (isLessonDetailRoute || isPlayerDetailRoute || isLessonRequestRoute || isPrivateRequestRoute) {
       allowedAuthenticatedRoutes.add(currentPath);
     }
 
@@ -494,6 +500,7 @@ function App() {
     currentPath,
     isLessonDetailRoute,
     isLessonRequestRoute,
+    isPrivateRequestRoute,
     isPlayerDetailRoute,
     navigate
   ]);
@@ -2304,6 +2311,8 @@ function App() {
           onEditWeeklyAvailability={() => handleRequestAvailabilityOnboarding()}
           availabilityEditorOpen={showAddLessonModal}
         />
+      ) : isPrivateRequestRoute ? (
+        <PrivateLessonRequestPage requestId={privateRequestRouteId} onBack={() => navigate('/dashboard')} />
       ) : isNotificationsRoute ? (
         <NotificationsPage
           onBack={() => navigate('/dashboard')}
@@ -2370,6 +2379,7 @@ function App() {
           onOpenSettings={() => navigate('/settings')}
           onOpenNotifications={() => navigate('/notifications')}
           onOpenNewPlayerRequest={(requestId) => navigate(`/dashboard/requests/${encodeURIComponent(requestId)}`)}
+          onOpenPrivateRequest={(requestId) => navigate(`/dashboard/private-requests/${encodeURIComponent(requestId)}`)}
           onOpenUpcomingLessons={() => navigate('/upcoming-lessons')}
           onOpenTransactionsHistory={() => navigate('/earnings/transactions')}
           onOpenPayoutHistory={() => navigate('/earnings/payouts')}
