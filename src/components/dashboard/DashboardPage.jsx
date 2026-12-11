@@ -12,6 +12,7 @@ import {
   Plus,
   Settings,
   ShoppingBag,
+  Receipt,
   Edit,
   User,
   Users,
@@ -435,6 +436,7 @@ const DashboardPage = ({
   onOpenCreateLesson,
   onRequestAvailabilityOnboarding,
   onOpenSettings,
+  onOpenRevenue,
   onOpenNotifications = () => {},
   onOpenNewPlayerRequest = () => {},
   onOpenPrivateRequest = () => {},
@@ -1461,6 +1463,17 @@ const DashboardPage = ({
                     >
                       <Package className="h-4 w-4" />
                       <span>Packages</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="dashboard-settings-menu-item"
+                      onClick={() => {
+                        setShowSettingsMenu(false);
+                        onOpenRevenue?.();
+                      }}
+                    >
+                      <Receipt className="h-4 w-4" />
+                      <span>Purchases &amp; revenue</span>
                     </button>
                     <button
                       type="button"
