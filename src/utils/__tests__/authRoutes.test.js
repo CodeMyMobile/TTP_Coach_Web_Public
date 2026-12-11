@@ -103,3 +103,18 @@ test('the link is remembered for the tab, then cleared', () => {
 
   delete global.window;
 });
+
+test('Purchases & revenue pages are app pages a signed-in coach stays on', async () => {
+  const { isRevenuePath, REVENUE_ROUTE } = await import('../authRoutes.js');
+  for (const path of ['/revenue', '/revenue/', '/revenue/purchases', '/revenue/sales/PK-31', '/revenue/sales/CT-S4', '/revenue/purchases/62']) {
+    assert.equal(isRevenuePath(path), true, path);
+  }
+  for (const path of ['/revenues', '/revenue/sales', '/revenue/other', '/revenue/sales/1/2', null]) {
+    assert.equal(isRevenuePath(path), false, String(path));
+  }
+  assert.equal('/revenue/purchases'.match(REVENUE_ROUTE)[1], 'purchases');
+  // As App.jsx builds it: the path is allowed when it's a revenue page, so no redirect.
+  const allowed = new Set(['/dashboard']);
+  if (isRevenuePath('/revenue/sales/PK-31')) allowed.add('/revenue/sales/PK-31');
+  assert.equal(resolveAuthRedirectPath({ authInitialising: false, isAuthenticated: true, currentPath: '/revenue/sales/PK-31', allowedAuthenticatedRoutes: allowed }), null);
+});
