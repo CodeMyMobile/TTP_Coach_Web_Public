@@ -102,6 +102,12 @@ export const closedLines = (view) => {
   }
 };
 
+/** "You suggested Mon Dec 14 · 10:00–11:00 AM or Tue Dec 15 · 10:00–11:00 AM", while the player picks. */
+export const suggestedLine = (view) => {
+  const sent = Array.isArray(view?.suggested) ? view.suggested : [];
+  return sent.length ? `You suggested ${sent.map(slotLabel).join(' or ')}` : null;
+};
+
 /** When an answer is refused. */
 export const actionErrorMessage = (code, first = 'The player') => {
   switch (code) {
@@ -120,6 +126,8 @@ export const actionErrorMessage = (code, first = 'The player') => {
       return `${first}'s card couldn't be charged, so nothing was booked.`;
     case 'times_one_to_three':
       return 'Pick 1 to 3 times.';
+    case 'times_unchanged':
+      return 'Those are the times you already sent. Pick different ones.';
     case 'time_too_soon':
       return 'Suggest times at least 6 hours from now.';
     case 'link_used':

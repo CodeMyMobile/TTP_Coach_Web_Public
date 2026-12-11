@@ -9,6 +9,7 @@ import {
   listItemLines,
   slotLabel,
   slotsByDay,
+  suggestedLine,
   togglePick
 } from '../privateLessonRequest.js';
 
@@ -59,4 +60,14 @@ test('closed and refused', () => {
   assert.equal(closedLines({ status: 'suggested', player: { short_name: 'Paul C.' } }).title, 'Waiting for Paul');
   assert.equal(actionErrorMessage('time_taken'), "That time isn't free in your calendar any more. Suggest other times.");
   assert.equal(actionErrorMessage('nope'), "That didn't go through. Try again.");
+});
+
+test('changing suggested times: names the times sent, and the refusal for sending the same ones', () => {
+  assert.equal(
+    suggestedLine({ suggested: [{ start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00' }, { start: '2026-12-15T10:00:00', end: '2026-12-15T11:00:00' }] }),
+    'You suggested Mon Dec 14 · 10:00–11:00 AM or Tue Dec 15 · 10:00–11:00 AM'
+  );
+  assert.equal(suggestedLine({ suggested: [] }), null);
+  assert.equal(suggestedLine({}), null);
+  assert.equal(actionErrorMessage('times_unchanged'), 'Those are the times you already sent. Pick different ones.');
 });

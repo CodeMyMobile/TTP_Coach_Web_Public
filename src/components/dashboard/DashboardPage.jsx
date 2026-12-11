@@ -1113,7 +1113,7 @@ const DashboardPage = ({
       info: lines.info,
       timestamp: requestItem.created_at,
       avatarUrl: '',
-      acceptLabel: lines.waiting ? 'View' : 'Review request',
+      acceptLabel: lines.waiting ? 'View or change' : 'Review request',
       plainAcceptLabel: true,
       hideDecline: true,
       onDetails: () => onOpenPrivateRequest(requestItem.request_id),

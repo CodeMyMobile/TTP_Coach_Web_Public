@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import {
+  changeCoachPrivateRequestSuggestions,
   confirmCoachPrivateRequest,
   declineCoachPrivateRequest,
   getCoachPrivateRequest,
@@ -17,6 +18,7 @@ import {
   playerFirstName,
   slotLabel,
   slotsByDay,
+  suggestedLine,
   togglePick
 } from '../../utils/privateLessonRequest';
 
@@ -45,6 +47,8 @@ const PrivateLessonRequestPage = ({ requestId, onBack }) => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
   const [declining, setDeclining] = useState(false);
+  // Changing the times already sent, while the player hasn't picked one.
+  const [changing, setChanging] = useState(false);
 
   const load = useCallback(
     async (mode) => {
@@ -70,6 +74,7 @@ const PrivateLessonRequestPage = ({ requestId, onBack }) => {
     setPicks([]);
     setError('');
     setDeclining(false);
+    setChanging(false);
     load('initial');
   }, [load]);
 
@@ -152,8 +157,87 @@ const PrivateLessonRequestPage = ({ requestId, onBack }) => {
       </div>
     );
 
+    const days = slotsByDay(view.open_slots || []);
+    const shownDays = allDays ? days : days.slice(0, DAYS_SHOWN);
+    const max = view.max_suggestions || 3;
+
+    // The coach's open slots to pick up to 3 from: suggesting, or changing what they sent.
+    const renderPicker = (options) => (
+        <section aria-labelledby="private-suggest" className="space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="private-suggest" className="text-base font-semibold text-gray-900">
+                {options.heading}
+              </h2>
+              <p className="text-sm text-gray-600">Pick up to {max} of your open slots; {first} taps one and it's booked.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => load('refresh')}
+              disabled={refreshing}
+              aria-label="Refresh open times"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </button>
+          </div>
+          {shownDays.length ? (
+            <ul className="space-y-2">
+              {shownDays.map((group) => (
+                <li key={group.day} className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-2">
+                  <span className="pt-1.5 text-sm font-semibold text-gray-700">{group.day}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {group.slots.map((slot) => {
+                      const on = picks.includes(slot.start);
+                      return (
+                        <button
+                          key={slot.start}
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${dayLabel(slot.start)} ${clockLabel(slot.start)}`}
+                          disabled={Boolean(busy) || (!on && picks.length >= max)}
+                          onClick={() => setPicks((current) => togglePick(current, slot.start, max))}
+                          className={`rounded-full px-3 py-1 text-sm disabled:opacity-40 ${
+                            on ? 'bg-purple-700 font-semibold text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {clockLabel(slot.start)}
+                        </button>
+                      );
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              {view.has_hours === false
+                ? "You haven't set weekly hours, so there are no open slots to suggest. Set them in Settings."
+                : `No open times in the next two weeks at ${view.location?.name || 'this court'}.`}
+            </p>
+          )}
+          {days.length > DAYS_SHOWN && !allDays ? (
+            <button type="button" onClick={() => setAllDays(true)} className="text-sm font-semibold text-purple-700">
+              More times
+            </button>
+          ) : null}
+          {picks.length ? (
+            <p className="text-sm text-gray-700">{picks.map((start) => `${dayLabel(start)} ${clockLabel(start)}`).join(' · ')}</p>
+          ) : null}
+          <button
+            type="button"
+            disabled={!picks.length || Boolean(busy)}
+            onClick={() => act('suggest', options.send)}
+            className="w-full rounded-lg border border-purple-200 bg-white px-4 py-3 text-sm font-semibold text-purple-700 hover:bg-purple-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy === 'suggest' ? 'Sending…' : options.sendLabel(picks.length)}
+          </button>
+        </section>
+    );
+
     if (!view.can_respond) {
       const closed = closedLines(view);
+      const sent = suggestedLine(view);
       return (
         <div className="space-y-5">
           {header}
@@ -161,16 +245,58 @@ const PrivateLessonRequestPage = ({ requestId, onBack }) => {
             {view.status === 'accepted' ? <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-500" aria-hidden="true" /> : null}
             <h2 className="mt-3 text-lg font-semibold text-gray-900">{closed.title}</h2>
             <p className="mt-1 text-sm text-gray-600">{closed.body}</p>
+            {view.can_change && sent ? (
+              <p className="mx-auto mt-3 inline-flex rounded-full bg-purple-50 px-3 py-1.5 text-sm font-semibold text-purple-800">{sent}</p>
+            ) : null}
             <p className="mt-2 text-xs text-gray-500">{details}</p>
           </div>
+          {/* Tapped the wrong time? Swap them until the player picks one (ttp-api #605). */}
+          {view.can_change ? (
+            changing ? (
+              <>
+                {renderPicker({
+                  heading: 'Change your suggestions',
+                  sendLabel: (count) => (count > 1 ? `Send these ${count} instead` : 'Send this time instead'),
+                  send: async () => {
+                    const updated = await changeCoachPrivateRequestSuggestions(requestId, picks);
+                    setChanging(false);
+                    return updated;
+                  }
+                })}
+                {error ? (
+                  <p role="alert" className="text-sm text-red-600">
+                    {error}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setChanging(false);
+                    setPicks([]);
+                    setError('');
+                  }}
+                  className="block w-full text-center text-sm text-gray-500 hover:text-gray-700"
+                >
+                  Keep the times I sent
+                </button>
+                <p className="text-center text-xs text-gray-500">{first} gets a new text with these times, and the old ones go.</p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setChanging(true)}
+                className="w-full rounded-lg border border-purple-200 bg-white px-4 py-3 text-sm font-semibold text-purple-700 hover:bg-purple-50"
+              >
+                Change my suggestions
+              </button>
+            )
+          ) : null}
         </div>
       );
     }
 
     const times = view.times || [];
-    const days = slotsByDay(view.open_slots || []);
-    const shownDays = allDays ? days : days.slice(0, DAYS_SHOWN);
-    const max = view.max_suggestions || 3;
 
     return (
       <div className="space-y-5">
@@ -243,76 +369,11 @@ const PrivateLessonRequestPage = ({ requestId, onBack }) => {
           </div>
         ) : null}
 
-        <section aria-labelledby="private-suggest" className="space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 id="private-suggest" className="text-base font-semibold text-gray-900">
-                {times.length ? "Can't make it? Suggest other times" : 'Suggest other times'}
-              </h2>
-              <p className="text-sm text-gray-600">Pick up to {max} of your open slots; {first} taps one and it's booked.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => load('refresh')}
-              disabled={refreshing}
-              aria-label="Refresh open times"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            </button>
-          </div>
-          {shownDays.length ? (
-            <ul className="space-y-2">
-              {shownDays.map((group) => (
-                <li key={group.day} className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-2">
-                  <span className="pt-1.5 text-sm font-semibold text-gray-700">{group.day}</span>
-                  <span className="flex flex-wrap gap-1.5">
-                    {group.slots.map((slot) => {
-                      const on = picks.includes(slot.start);
-                      return (
-                        <button
-                          key={slot.start}
-                          type="button"
-                          aria-pressed={on}
-                          aria-label={`${dayLabel(slot.start)} ${clockLabel(slot.start)}`}
-                          disabled={Boolean(busy) || (!on && picks.length >= max)}
-                          onClick={() => setPicks((current) => togglePick(current, slot.start, max))}
-                          className={`rounded-full px-3 py-1 text-sm disabled:opacity-40 ${
-                            on ? 'bg-purple-700 font-semibold text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                          }`}
-                        >
-                          {clockLabel(slot.start)}
-                        </button>
-                      );
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-              {view.has_hours === false
-                ? "You haven't set weekly hours, so there are no open slots to suggest. Set them in Settings."
-                : `No open times in the next two weeks at ${view.location?.name || 'this court'}.`}
-            </p>
-          )}
-          {days.length > DAYS_SHOWN && !allDays ? (
-            <button type="button" onClick={() => setAllDays(true)} className="text-sm font-semibold text-purple-700">
-              More times
-            </button>
-          ) : null}
-          {picks.length ? (
-            <p className="text-sm text-gray-700">{picks.map((start) => `${dayLabel(start)} ${clockLabel(start)}`).join(' · ')}</p>
-          ) : null}
-          <button
-            type="button"
-            disabled={!picks.length || Boolean(busy)}
-            onClick={() => act('suggest', () => suggestCoachPrivateRequest(requestId, picks))}
-            className="w-full rounded-lg border border-purple-200 bg-white px-4 py-3 text-sm font-semibold text-purple-700 hover:bg-purple-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy === 'suggest' ? 'Sending…' : picks.length > 1 ? `Send ${picks.length} suggestions` : 'Send suggestion'}
-          </button>
-        </section>
+        {renderPicker({
+          heading: times.length ? "Can't make it? Suggest other times" : 'Suggest other times',
+          sendLabel: (count) => (count > 1 ? `Send ${count} suggestions` : 'Send suggestion'),
+          send: () => suggestCoachPrivateRequest(requestId, picks)
+        })}
 
         {error ? (
           <p role="alert" className="text-sm text-red-600">

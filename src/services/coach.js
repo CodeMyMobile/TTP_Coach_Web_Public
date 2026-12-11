@@ -500,6 +500,10 @@ export const suggestCoachPrivateRequest = (requestId, times) =>
 export const declineCoachPrivateRequest = (requestId) =>
   request(privateRequestPath(requestId, 'decline'), { method: 'POST', body: {} });
 
+// Swap the times already suggested, before the player picks one (ttp-api #605).
+export const changeCoachPrivateRequestSuggestions = (requestId, times) =>
+  request(privateRequestPath(requestId, 'change-suggestions'), { method: 'POST', body: { times } });
+
 export const updateCoachRequest = ({
   requestType,
   requestId,
@@ -833,6 +837,7 @@ export default {
   confirmCoachPrivateRequest,
   suggestCoachPrivateRequest,
   declineCoachPrivateRequest,
+  changeCoachPrivateRequestSuggestions,
   updateCoachRequest,
   getCoachPlayerGroups,
   getCoachPlayerGroupById,
