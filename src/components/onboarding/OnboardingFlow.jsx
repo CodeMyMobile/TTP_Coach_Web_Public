@@ -32,6 +32,8 @@ import {
 } from '../../api/CoachApi/onboarding';
 import { formatCertificationString, parseCertificationList } from '../../utils/certifications';
 import ConfirmationDialog from '../modals/ConfirmationDialog';
+import PlayerTypesCard from '../settings/PlayerTypesCard';
+import InvoiceDetailsCard from '../revenue/InvoiceDetailsCard';
 import { buildDraftPartialPayload, resetDraftUiState } from './draftUtils';
 
 const googleApiKey = import.meta.env.VITE_GOOGLE_API_KEY;
@@ -1561,6 +1563,8 @@ const OnboardingFlow = ({
                 ))}
               </div>
               {errors.levels && <p className="text-xs text-red-500">{errors.levels}</p>}
+              {/* Saved on its own, not with Save Profile. */}
+              {isSettingsMode && <PlayerTypesCard />}
             </div>
           )}
 
@@ -1774,6 +1778,8 @@ const OnboardingFlow = ({
               {stripeLoading && stripeStatus === 'not_connected' && (
                 <div className="text-sm text-gray-500">Preparing Stripe onboarding…</div>
               )}
+              {/* What invoices from Purchases & revenue say about the coach; saved on its own. */}
+              {isSettingsMode && <InvoiceDetailsCard />}
             </div>
           )}
 
