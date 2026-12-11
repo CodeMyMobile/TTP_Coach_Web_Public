@@ -13,7 +13,16 @@ import { useCoachStudents } from './hooks/useCoachStudents';
 import useCoachProfile from './hooks/useCoachProfile';
 import useAuth from './hooks/useAuth.jsx';
 import { createDefaultProfile } from './constants/profile';
-import { clearReturnPath, peekReturnPath, rememberReturnPath, resolveAuthRedirectPath } from './utils/authRoutes';
+import {
+  PURCHASE_INVOICE_ROUTE,
+  REVENUE_ROUTE,
+  SALE_INVOICE_ROUTE,
+  clearReturnPath,
+  isRevenuePath,
+  peekReturnPath,
+  rememberReturnPath,
+  resolveAuthRedirectPath
+} from './utils/authRoutes';
 import {
   deleteCoachPackage,
   listCoachPackages,
@@ -315,9 +324,9 @@ function App() {
   const isTransactionsHistoryRoute = currentPath === '/earnings/transactions';
   const isPayoutHistoryRoute = currentPath === '/earnings/payouts';
   // Purchases & revenue: /revenue (Sales), /revenue/purchases, and an invoice for each row.
-  const revenueRouteMatch = currentPath.match(/^\/revenue(?:\/(purchases))?\/?$/);
-  const saleInvoiceRouteMatch = currentPath.match(/^\/revenue\/sales\/([^/]+)\/?$/);
-  const purchaseInvoiceRouteMatch = currentPath.match(/^\/revenue\/purchases\/([^/]+)\/?$/);
+  const revenueRouteMatch = currentPath.match(REVENUE_ROUTE);
+  const saleInvoiceRouteMatch = currentPath.match(SALE_INVOICE_ROUTE);
+  const purchaseInvoiceRouteMatch = currentPath.match(PURCHASE_INVOICE_ROUTE);
   const lessonDetailRouteMatch = currentPath.match(/^\/dashboard\/lesson\/([^/]+)\/?$/);
   const isLessonDetailRoute = Boolean(lessonDetailRouteMatch);
   const lessonRouteLessonId = lessonDetailRouteMatch?.[1]
@@ -475,10 +484,11 @@ function App() {
       '/google-calendar',
       '/redirect',
       '/earnings/transactions',
-      '/earnings/payouts'
+      '/earnings/payouts',
+      '/settings/payments'
     ]);
 
-    if (isLessonDetailRoute || isPlayerDetailRoute || isLessonRequestRoute || isPrivateRequestRoute) {
+    if (isLessonDetailRoute || isPlayerDetailRoute || isLessonRequestRoute || isPrivateRequestRoute || isRevenuePath(currentPath)) {
       allowedAuthenticatedRoutes.add(currentPath);
     }
 

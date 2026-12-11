@@ -1,6 +1,16 @@
 export const SIGN_IN_PATH = '/';
 export const DASHBOARD_PATH = '/dashboard';
 
+// Purchases & revenue: the list (Sales, or Your purchases) and an invoice for each row. App.jsx
+// routes with these, and lets a signed-in coach stay on them (a path matching none of the
+// allowed routes is sent to the dashboard).
+export const REVENUE_ROUTE = /^\/revenue(?:\/(purchases))?\/?$/;
+export const SALE_INVOICE_ROUTE = /^\/revenue\/sales\/([^/]+)\/?$/;
+export const PURCHASE_INVOICE_ROUTE = /^\/revenue\/purchases\/([^/]+)\/?$/;
+
+export const isRevenuePath = (path) =>
+  typeof path === 'string' && [REVENUE_ROUTE, SALE_INVOICE_ROUTE, PURCHASE_INVOICE_ROUTE].some((route) => route.test(path));
+
 // Links in texts and emails open one lesson, player or request. A coach who has to sign in
 // first is brought back to it instead of the dashboard.
 const RETURNABLE_PATH = /^\/dashboard\/(lesson|players|requests|private-requests)\/[^/]+\/?$/;
@@ -68,6 +78,7 @@ export const resolveAuthRedirectPath = ({
 
 export default {
   DASHBOARD_PATH,
+  isRevenuePath,
   SIGN_IN_PATH,
   clearReturnPath,
   isReturnablePath,
