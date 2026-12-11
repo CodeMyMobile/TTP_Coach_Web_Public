@@ -4,7 +4,6 @@ import { getCoachPurchases, getCoachSales } from '../../services/coach';
 import {
   PERIODS, dateLabel, earnsLine, kindLabel, money, monthLabel, periodRange, statusLabel, totalsTiles, unknownNote,
 } from '../../utils/revenue';
-import InvoiceDetailsCard from './InvoiceDetailsCard';
 
 // Purchases & revenue (Paul 2026-12-11): what players bought from the coach (Sales) and what the
 // coach bought at the coach price (Your purchases). Every row opens as a printable invoice.
@@ -123,7 +122,7 @@ function PurchasesTab({ data, onOpenPurchase }) {
   );
 }
 
-export default function RevenuePage({ tab = 'sales', onTabChange, onBack, onOpenSale, onOpenPurchase }) {
+export default function RevenuePage({ tab = 'sales', onTabChange, onBack, onOpenSale, onOpenPurchase, onOpenInvoiceDetails }) {
   const [period, setPeriod] = useState('this_year');
   const [state, setState] = useState({ loading: true, error: null, data: null, for: null });
 
@@ -176,9 +175,12 @@ export default function RevenuePage({ tab = 'sales', onTabChange, onBack, onOpen
           {ready && tab === 'purchases' && <PurchasesTab data={state.data} onOpenPurchase={onOpenPurchase} />}
         </div>
 
-        <div className="mt-8">
-          <InvoiceDetailsCard />
-        </div>
+        <p className="mt-8 text-sm text-slate-500">
+          Invoices show your business name, address and tax ID from Settings.{' '}
+          <button type="button" onClick={onOpenInvoiceDetails} className="font-semibold text-violet-700 hover:underline">
+            Edit invoice details
+          </button>
+        </p>
       </main>
     </div>
   );

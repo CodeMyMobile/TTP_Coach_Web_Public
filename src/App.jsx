@@ -301,7 +301,9 @@ function App() {
   const hasSessionProfileComplete = Boolean(user?.hasOnboardingCompleteSignal);
   const isLoginRoute = currentPath === '/';
   const isDashboardRoute = currentPath === '/dashboard';
-  const isSettingsRoute = currentPath === '/settings';
+  // /settings/payments opens Settings on Payments (invoice details), from Purchases & revenue.
+  const isSettingsPaymentsRoute = currentPath === '/settings/payments';
+  const isSettingsRoute = currentPath === '/settings' || isSettingsPaymentsRoute;
   const isNotificationsRoute = currentPath === '/notifications';
   const isUpcomingLessonsRoute = currentPath === '/upcoming-lessons';
   const isProShopRoute = currentPath === PRO_SHOP_PATH;
@@ -2297,7 +2299,7 @@ function App() {
       {isSettingsRoute ? (
         <OnboardingFlow
           initialData={profileData}
-          initialStep={0}
+          initialStep={isSettingsPaymentsRoute ? 6 : 0}
           onComplete={handleOnboardingComplete}
           onRefreshProfile={refreshProfile}
           isMobile={isMobile}
@@ -2336,6 +2338,7 @@ function App() {
           tab={revenueRouteMatch[1] ? 'purchases' : 'sales'}
           onTabChange={(tab) => navigate(tab === 'purchases' ? '/revenue/purchases' : '/revenue', { replace: true })}
           onBack={() => navigate('/dashboard')}
+          onOpenInvoiceDetails={() => navigate('/settings/payments')}
           onOpenSale={(number) => navigate(`/revenue/sales/${encodeURIComponent(number)}`)}
           onOpenPurchase={(id) => navigate(`/revenue/purchases/${encodeURIComponent(id)}`)}
         />
