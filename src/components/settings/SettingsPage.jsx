@@ -3,6 +3,7 @@ import { addCoachProfile, getCoachProfile, updateProfileDetails } from '../../ap
 import { createStripeOnboardingLink, refreshStripeOnboardingLink } from '../../api/CoachApi/payments';
 import { useGoogleCalendarSync } from '../../hooks/useGoogleCalendarSync';
 import useAuth from '../../hooks/useAuth';
+import PlayerTypesCard from './PlayerTypesCard';
 
 const GOOGLE_RETRY_ACTION_KEY = 'google_calendar_retry_action';
 
@@ -773,6 +774,7 @@ const SettingsPage = ({ onBack, onOpenGoogleCalendar }) => {
                   />
                 </div>
               </div>
+              <PlayerTypesCard />
               {stripeStatus.accountId && (
                 <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
                   <div>Stripe account: {stripeStatus.accountId}</div>
