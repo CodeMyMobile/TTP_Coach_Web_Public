@@ -42,7 +42,7 @@ test('route guard does nothing while auth is initialising', () => {
 });
 
 test('a coach signing in from a link to one request, lesson or player is taken back to it', () => {
-  for (const returnPath of ['/dashboard/requests/7', '/dashboard/lesson/12', '/dashboard/players/40']) {
+  for (const returnPath of ['/dashboard/requests/7', '/dashboard/private-requests/12', '/dashboard/lesson/12', '/dashboard/players/40']) {
     assert.equal(
       resolveAuthRedirectPath({
         authInitialising: false,

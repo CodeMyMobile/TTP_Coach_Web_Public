@@ -481,6 +481,29 @@ export const answerCoachLessonRequest = (requestId, action, { calendarConfirmed 
   });
 };
 
+// A player's private lesson request (v2), answered as the signed-in coach.
+const privateRequestPath = (requestId, action = '') => {
+  if (!requestId) {
+    throw new Error('A request id is required for a private lesson request.');
+  }
+  return `/coach/private-requests/${encodeURIComponent(requestId)}${action ? `/${action}` : ''}`;
+};
+
+export const getCoachPrivateRequest = (requestId) => request(privateRequestPath(requestId));
+
+export const confirmCoachPrivateRequest = (requestId, start) =>
+  request(privateRequestPath(requestId, 'accept'), { method: 'POST', body: { start } });
+
+export const suggestCoachPrivateRequest = (requestId, times) =>
+  request(privateRequestPath(requestId, 'suggest'), { method: 'POST', body: { times } });
+
+export const declineCoachPrivateRequest = (requestId) =>
+  request(privateRequestPath(requestId, 'decline'), { method: 'POST', body: {} });
+
+// Swap the times already suggested, before the player picks one (ttp-api #605).
+export const changeCoachPrivateRequestSuggestions = (requestId, times) =>
+  request(privateRequestPath(requestId, 'change-suggestions'), { method: 'POST', body: { times } });
+
 export const updateCoachRequest = ({
   requestType,
   requestId,
@@ -810,6 +833,11 @@ export default {
   getCoachRequests,
   getCoachLessonRequest,
   answerCoachLessonRequest,
+  getCoachPrivateRequest,
+  confirmCoachPrivateRequest,
+  suggestCoachPrivateRequest,
+  declineCoachPrivateRequest,
+  changeCoachPrivateRequestSuggestions,
   updateCoachRequest,
   getCoachPlayerGroups,
   getCoachPlayerGroupById,

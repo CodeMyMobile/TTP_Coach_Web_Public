@@ -22,6 +22,7 @@ import {
   updateCoachPlayer,
   updateCoachRequest
 } from '../../services/coach';
+import { listItemLines } from '../../utils/privateLessonRequest';
 import TodayPage from './sections/TodayPage';
 import CalendarSection from './sections/CalendarSection';
 import AvailabilityReminderSheet from '../modals/AvailabilityReminderSheet';
@@ -436,6 +437,7 @@ const DashboardPage = ({
   onOpenSettings,
   onOpenNotifications = () => {},
   onOpenNewPlayerRequest = () => {},
+  onOpenPrivateRequest = () => {},
   onLogout,
   studentSearchQuery,
   onStudentSearchQueryChange,
@@ -610,6 +612,7 @@ const DashboardPage = ({
   const [requestItems, setRequestItems] = useState([]);
   const [awaitingPlayerItems, setAwaitingPlayerItems] = useState([]);
   const [newPlayerRequestItems, setNewPlayerRequestItems] = useState([]);
+  const [privateRequestItems, setPrivateRequestItems] = useState([]);
   const [requestsPage, setRequestsPage] = useState(1);
   const [requestsPerPage] = useState(20);
   const [requestsCount, setRequestsCount] = useState(0);
@@ -762,6 +765,10 @@ const DashboardPage = ({
         const newPlayerList =
           page === 1 && Array.isArray(response?.new_player_requests) ? response.new_player_requests : [];
         const newPlayerCount = Array.isArray(response?.new_player_requests) ? response.new_player_requests.length : 0;
+        // Players' private lesson requests: not paged either, they lead the first page too.
+        const privateList =
+          page === 1 && Array.isArray(response?.private_requests) ? response.private_requests : [];
+        const privateCount = Array.isArray(response?.private_requests) ? response.private_requests.length : 0;
         const breakdownCount =
           typeof response?.breakdown?.awaiting_player_confirmation === 'number'
             ? (response?.count || 0) + response.breakdown.awaiting_player_confirmation
@@ -770,10 +777,11 @@ const DashboardPage = ({
         setRequestItems(list);
         setAwaitingPlayerItems(awaitingList);
         setNewPlayerRequestItems(newPlayerList);
+        setPrivateRequestItems(privateList);
         setRequestsCount(
           (typeof breakdownCount === 'number'
             ? breakdownCount
-            : list.length + awaitingList.length) + newPlayerCount
+            : list.length + awaitingList.length) + newPlayerCount + privateCount
         );
       } catch (error) {
         setRequestsError(getRequestErrorMessage(error, 'Failed to load requests.'));
@@ -1093,7 +1101,34 @@ const DashboardPage = ({
     onDecline: null
   }));
 
-  const actionItems = [...newPlayerItems, ...actionableItems, ...awaitingItems];
+  // Players' private lesson requests: answered on their own page, like the text link's.
+  const privateItems = privateRequestItems.map((requestItem, index) => {
+    const lines = listItemLines(requestItem);
+    return {
+      id: `private-${requestItem.request_id}-${index}`,
+      type: 'private',
+      waiting: lines.waiting,
+      name: requestItem?.player?.full_name || 'Player',
+      detail: lines.detail,
+      info: lines.info,
+      timestamp: requestItem.created_at,
+      avatarUrl: '',
+      acceptLabel: lines.waiting ? 'View or change' : 'Review request',
+      plainAcceptLabel: true,
+      hideDecline: true,
+      onDetails: () => onOpenPrivateRequest(requestItem.request_id),
+      onAccept: () => onOpenPrivateRequest(requestItem.request_id),
+      onDecline: null
+    };
+  });
+
+  const actionItems = [
+    ...privateItems.filter((item) => !item.waiting),
+    ...newPlayerItems,
+    ...actionableItems,
+    ...awaitingItems,
+    ...privateItems.filter((item) => item.waiting)
+  ];
   const notificationItems = actionItems;
   const canGoToPrevRequestPage = requestsPage > 1;
   const canGoToNextRequestPage = !requestsLoading && requestsPage * requestsPerPage < requestsCount;
@@ -1556,16 +1591,17 @@ const DashboardPage = ({
                       <div className="request-row">
                         <div className="request-avatar">{getInitials(item.name)}</div>
                         <div className="request-info">
-                          <div className={`request-type-tag ${item.type === 'lesson' ? 'lesson' : item.type === 'new-player' ? 'new-player' : 'roster'}`}>
-                            {item.type === 'lesson' ? '🎾 Lesson Request' : item.type === 'new-player' ? '🌱 New Player' : '👤 Roster Request'}
+                          <div className={`request-type-tag ${item.type === 'lesson' ? 'lesson' : item.type === 'new-player' ? 'new-player' : item.type === 'private' ? 'private' : 'roster'}`}>
+                            {item.type === 'lesson' ? '🎾 Lesson Request' : item.type === 'new-player' ? '🌱 New Player' : item.type === 'private' ? '🎾 Private Lesson' : '👤 Roster Request'}
                           </div>
                           <div className="request-name">{item.name}</div>
                           {item.type === 'new-player'
                             ? <div className="request-meta">{item.detail}</div>
                             : item.info && <div className="request-meta">{item.info}</div>}
+                          {item.type === 'private' && item.waiting ? <div className="request-meta">{item.detail}</div> : null}
                         </div>
-                        <div className={`request-badge ${item.type === 'lesson' ? 'new' : item.type === 'new-player' ? 'new-player' : 'roster'}`}>
-                          {item.type === 'lesson' ? 'Lesson' : item.type === 'new-player' ? 'New player' : 'Roster'}
+                        <div className={`request-badge ${item.type === 'lesson' ? 'new' : item.type === 'new-player' ? 'new-player' : item.type === 'private' ? 'private' : 'roster'}`}>
+                          {item.type === 'lesson' ? 'Lesson' : item.type === 'new-player' ? 'New player' : item.type === 'private' ? (item.waiting ? 'Waiting' : 'Private') : 'Roster'}
                         </div>
                       </div>
                     </div>
@@ -1647,16 +1683,17 @@ const DashboardPage = ({
                       <div className="request-row">
                         <div className="request-avatar">{getInitials(item.name)}</div>
                         <div className="request-info">
-                          <div className={`request-type-tag ${item.type === 'lesson' ? 'lesson' : item.type === 'new-player' ? 'new-player' : 'roster'}`}>
-                            {item.type === 'lesson' ? '🎾 Lesson' : item.type === 'new-player' ? '🌱 New Player' : '👤 Roster'}
+                          <div className={`request-type-tag ${item.type === 'lesson' ? 'lesson' : item.type === 'new-player' ? 'new-player' : item.type === 'private' ? 'private' : 'roster'}`}>
+                            {item.type === 'lesson' ? '🎾 Lesson' : item.type === 'new-player' ? '🌱 New Player' : item.type === 'private' ? '🎾 Private Lesson' : '👤 Roster'}
                           </div>
                           <div className="request-name">{item.name}</div>
                           {item.type === 'new-player'
                             ? <div className="request-meta">{item.detail}</div>
                             : item.info && <div className="request-meta">{item.info}</div>}
+                          {item.type === 'private' && item.waiting ? <div className="request-meta">{item.detail}</div> : null}
                         </div>
-                        <div className={`request-badge ${item.type === 'lesson' ? 'new' : item.type === 'new-player' ? 'new-player' : 'roster'}`}>
-                          {item.type === 'lesson' ? 'New' : item.type === 'new-player' ? 'New player' : 'Roster'}
+                        <div className={`request-badge ${item.type === 'lesson' ? 'new' : item.type === 'new-player' ? 'new-player' : item.type === 'private' ? 'private' : 'roster'}`}>
+                          {item.type === 'lesson' ? 'New' : item.type === 'new-player' ? 'New player' : item.type === 'private' ? (item.waiting ? 'Waiting' : 'Private') : 'Roster'}
                         </div>
                       </div>
                     </div>

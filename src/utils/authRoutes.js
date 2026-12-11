@@ -3,7 +3,7 @@ export const DASHBOARD_PATH = '/dashboard';
 
 // Links in texts and emails open one lesson, player or request. A coach who has to sign in
 // first is brought back to it instead of the dashboard.
-const RETURNABLE_PATH = /^\/dashboard\/(lesson|players|requests)\/[^/]+\/?$/;
+const RETURNABLE_PATH = /^\/dashboard\/(lesson|players|requests|private-requests)\/[^/]+\/?$/;
 const RETURN_PATH_KEY = 'coachSignInReturnPath';
 
 export const isReturnablePath = (path) => typeof path === 'string' && RETURNABLE_PATH.test(path);
