@@ -42,6 +42,8 @@ import {
   proShopSearch
 } from './components/dashboard/sections/proShop';
 import EarningsHistoryPage from './components/dashboard/sections/EarningsHistoryPage';
+import RevenuePage from './components/revenue/RevenuePage';
+import InvoicePage from './components/revenue/InvoicePage';
 import StudentDetailModal from './components/modals/StudentDetailModal';
 import LessonConfirmationSheet from './components/modals/LessonConfirmationSheet';
 import {
@@ -310,6 +312,10 @@ function App() {
   const isGoogleRedirectRoute = currentPath === '/redirect';
   const isTransactionsHistoryRoute = currentPath === '/earnings/transactions';
   const isPayoutHistoryRoute = currentPath === '/earnings/payouts';
+  // Purchases & revenue: /revenue (Sales), /revenue/purchases, and an invoice for each row.
+  const revenueRouteMatch = currentPath.match(/^\/revenue(?:\/(purchases))?\/?$/);
+  const saleInvoiceRouteMatch = currentPath.match(/^\/revenue\/sales\/([^/]+)\/?$/);
+  const purchaseInvoiceRouteMatch = currentPath.match(/^\/revenue\/purchases\/([^/]+)\/?$/);
   const lessonDetailRouteMatch = currentPath.match(/^\/dashboard\/lesson\/([^/]+)\/?$/);
   const isLessonDetailRoute = Boolean(lessonDetailRouteMatch);
   const lessonRouteLessonId = lessonDetailRouteMatch?.[1]
@@ -2325,6 +2331,18 @@ function App() {
         <EarningsHistoryPage mode="transactions" onBack={() => navigate('/dashboard')} />
       ) : isPayoutHistoryRoute ? (
         <EarningsHistoryPage mode="payouts" onBack={() => navigate('/dashboard')} />
+      ) : revenueRouteMatch ? (
+        <RevenuePage
+          tab={revenueRouteMatch[1] ? 'purchases' : 'sales'}
+          onTabChange={(tab) => navigate(tab === 'purchases' ? '/revenue/purchases' : '/revenue', { replace: true })}
+          onBack={() => navigate('/dashboard')}
+          onOpenSale={(number) => navigate(`/revenue/sales/${encodeURIComponent(number)}`)}
+          onOpenPurchase={(id) => navigate(`/revenue/purchases/${encodeURIComponent(id)}`)}
+        />
+      ) : saleInvoiceRouteMatch ? (
+        <InvoicePage source="sale" id={decodeURIComponent(saleInvoiceRouteMatch[1])} onBack={() => navigate('/revenue')} />
+      ) : purchaseInvoiceRouteMatch ? (
+        <InvoicePage source="purchase" id={decodeURIComponent(purchaseInvoiceRouteMatch[1])} onBack={() => navigate('/revenue/purchases')} />
       ) : (
         <DashboardPage
           profile={profileData}
@@ -2377,6 +2395,7 @@ function App() {
           onViewPackagePurchases={(lessonPackage) => setSelectedPackageForPurchases(lessonPackage)}
           onRequestAvailabilityOnboarding={handleRequestAvailabilityOnboarding}
           onOpenSettings={() => navigate('/settings')}
+          onOpenRevenue={() => navigate('/revenue')}
           onOpenNotifications={() => navigate('/notifications')}
           onOpenNewPlayerRequest={(requestId) => navigate(`/dashboard/requests/${encodeURIComponent(requestId)}`)}
           onOpenPrivateRequest={(requestId) => navigate(`/dashboard/private-requests/${encodeURIComponent(requestId)}`)}

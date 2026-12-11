@@ -504,6 +504,28 @@ export const declineCoachPrivateRequest = (requestId) =>
 export const changeCoachPrivateRequestSuggestions = (requestId, times) =>
   request(privateRequestPath(requestId, 'change-suggestions'), { method: 'POST', body: { times } });
 
+// Purchases & revenue (ttp-api #606-#608): what players bought from the coach, what the coach
+// bought, each as a printable invoice, and the coach's invoice details.
+const periodQuery = ({ from, to } = {}) => {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+};
+
+export const getCoachSales = (period) => request(`/coach/sales${periodQuery(period)}`);
+
+export const getCoachSaleInvoice = (number) => request(`/coach/sales/${encodeURIComponent(number)}`);
+
+export const getCoachPurchases = (period) => request(`/coach/purchases${periodQuery(period)}`);
+
+export const getCoachPurchaseInvoice = (orderId) => request(`/coach/purchases/${encodeURIComponent(orderId)}`);
+
+export const getCoachInvoiceDetails = () => request('/coach/invoice-details');
+
+export const saveCoachInvoiceDetails = (details) => request('/coach/invoice-details', { method: 'PUT', body: details });
+
 export const updateCoachRequest = ({
   requestType,
   requestId,
@@ -831,6 +853,12 @@ export default {
   updateCoachLesson,
   markPayOnCourtLessonPaid,
   getCoachRequests,
+  getCoachSales,
+  getCoachSaleInvoice,
+  getCoachPurchases,
+  getCoachPurchaseInvoice,
+  getCoachInvoiceDetails,
+  saveCoachInvoiceDetails,
   getCoachLessonRequest,
   answerCoachLessonRequest,
   getCoachPrivateRequest,
