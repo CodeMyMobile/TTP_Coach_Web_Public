@@ -7,6 +7,7 @@ import {
   getCoachRestringingCatalog,
   getCoachRestringingOrders
 } from '../../services/coach';
+import { restringOrderErrorMessage } from '../../utils/restringOrderErrors';
 import {
   addOnUnitCents,
   buildCoachSelfPurchasePayload,
@@ -134,7 +135,7 @@ const CoachSuppliesModal = ({ isOpen, onClose, inline = false, onOrdered = () =>
       onOrdered();
     } catch (err) {
       payWindow?.close();
-      setError(err.message || 'Unable to place your order.');
+      setError(restringOrderErrorMessage(err, 'Unable to place your order.'));
     } finally {
       setSubmitting(false);
     }

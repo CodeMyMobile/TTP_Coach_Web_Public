@@ -7,6 +7,7 @@ import {
   recommendRestringStrings,
   saveCoachPlayerGameProfile
 } from '../../../services/coach';
+import { restringOrderErrorMessage } from '../../../utils/restringOrderErrors';
 import { clientLevelLine, clientStringLines, quizAnswersFromProfile } from './clientStrings';
 import {
   buildCoachRestringingOrderPayload,
@@ -113,7 +114,7 @@ const PlayerOrderForm = ({ catalog, players = [], orderKind = 'restring', onCrea
       } catch (err) {
         if (!current) return;
         setRacketQuote(null);
-        setQuoteError(err.message || 'Unable to price this order.');
+        setQuoteError(restringOrderErrorMessage(err, 'Unable to price this order.'));
       }
     }, 300);
     return () => {
@@ -186,7 +187,7 @@ const PlayerOrderForm = ({ catalog, players = [], orderKind = 'restring', onCrea
       setPhoneChecked(false);
       await onCreated();
     } catch (err) {
-      setError(err.message || 'Unable to send order.');
+      setError(restringOrderErrorMessage(err, 'Unable to send order.'));
     } finally {
       setCreating(false);
     }
