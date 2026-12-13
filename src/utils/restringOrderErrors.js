@@ -12,3 +12,8 @@ export function restringOrderErrorMessage(error, fallback) {
   const code = error?.body?.detail || error?.data?.detail || error?.message;
   return (typeof code === 'string' && MESSAGES[code]) || error?.message || fallback;
 }
+
+// A catalog string the shop can supply. The API marks each with in_stock; orders take only those
+// (string_not_stocked otherwise). The full list stays for naming a player's own string. Without
+// the flag (an API from before it), every string counts, as before.
+export const isStockedString = string => string?.in_stock !== false;
