@@ -7,6 +7,7 @@ import {
   getCoachRestringingCatalog,
   getCoachRestringingOrders
 } from '../../services/coach';
+import { isStockedString, restringOrderErrorMessage } from '../../utils/restringOrderErrors';
 import {
   addOnUnitCents,
   buildCoachSelfPurchasePayload,
@@ -134,7 +135,7 @@ const CoachSuppliesModal = ({ isOpen, onClose, inline = false, onOrdered = () =>
       onOrdered();
     } catch (err) {
       payWindow?.close();
-      setError(err.message || 'Unable to place your order.');
+      setError(restringOrderErrorMessage(err, 'Unable to place your order.'));
     } finally {
       setSubmitting(false);
     }
@@ -191,7 +192,7 @@ const CoachSuppliesModal = ({ isOpen, onClose, inline = false, onOrdered = () =>
               {rackets.map((racket, index) => {
                 const tier = tiers.find(entry => String(entry.id) === String(racket.service_tier_id));
                 const ownStringRequired = serviceTierRequiresOwnString(tier);
-                const stocked = strings.filter(string => !tier?.string_category || string.category === tier.string_category);
+                const stocked = strings.filter(string => isStockedString(string) && (!tier?.string_category || string.category === tier.string_category));
                 const selectedString = stocked.find(string => String(string.id) === String(racket.string_id));
                 const ownResults = ownSearch?.index === index ? ownStringResults(racket, strings) : [];
                 return (

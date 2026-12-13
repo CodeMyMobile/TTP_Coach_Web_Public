@@ -7,6 +7,7 @@ import {
   recommendRestringStrings,
   saveCoachPlayerGameProfile
 } from '../../../services/coach';
+import { isStockedString, restringOrderErrorMessage } from '../../../utils/restringOrderErrors';
 import { clientLevelLine, clientStringLines, quizAnswersFromProfile } from './clientStrings';
 import {
   buildCoachRestringingOrderPayload,
@@ -113,7 +114,7 @@ const PlayerOrderForm = ({ catalog, players = [], orderKind = 'restring', onCrea
       } catch (err) {
         if (!current) return;
         setRacketQuote(null);
-        setQuoteError(err.message || 'Unable to price this order.');
+        setQuoteError(restringOrderErrorMessage(err, 'Unable to price this order.'));
       }
     }, 300);
     return () => {
@@ -186,7 +187,7 @@ const PlayerOrderForm = ({ catalog, players = [], orderKind = 'restring', onCrea
       setPhoneChecked(false);
       await onCreated();
     } catch (err) {
-      setError(err.message || 'Unable to send order.');
+      setError(restringOrderErrorMessage(err, 'Unable to send order.'));
     } finally {
       setCreating(false);
     }
@@ -342,8 +343,8 @@ const PlayerOrderForm = ({ catalog, players = [], orderKind = 'restring', onCrea
           const ownStringRequired = serviceTierRequiresOwnString(selectedServiceTier);
           const compositionTier = Boolean(selectedServiceTier?.string_composition);
           const allStrings = catalog?.catalog || catalog?.strings || [];
-          const stockedStrings = allStrings.filter(string =>
-            !selectedServiceTier?.string_category || string.category === selectedServiceTier.string_category
+          const stockedStrings = allStrings.filter(string => isStockedString(string) &&
+            (!selectedServiceTier?.string_category || string.category === selectedServiceTier.string_category)
           );
           const selectedString = stockedStrings.find(string => String(string.id) === String(item.string_id));
           return (
@@ -753,7 +754,7 @@ const RacketSaleFields = ({ index, item, rackets, tiers, strings, removable, onC
   const racket = rackets.find(entry => String(entry.id) === String(item.racket_product_id));
   const tier = tiers.find(entry => String(entry.id) === String(item.service_tier_id));
   const ownStringRequired = serviceTierRequiresOwnString(tier);
-  const stockedStrings = strings.filter(string => !tier?.string_category || string.category === tier.string_category);
+  const stockedStrings = strings.filter(string => isStockedString(string) && (!tier?.string_category || string.category === tier.string_category));
   const selectedString = stockedStrings.find(string => String(string.id) === String(item.string_id));
   const specs = racket ? racketSpecSummary(racket.specs) : '';
   const [viewingPhoto, setViewingPhoto] = useState(false);
@@ -982,7 +983,7 @@ export const ServiceSelect = ({ tiers, strings = [], item, onChange, vendorId, p
   const pickedCategory = item?.string_selection === 'specified'
     ? strings.find(string => String(string.id) === String(item?.string_id))?.category || null
     : null;
-  const stocked = tiers.filter(tier => tier.string_category && strings.some(string => string.category === tier.string_category));
+  const stocked = tiers.filter(tier => tier.string_category && strings.some(string => isStockedString(string) && string.category === tier.string_category));
   const filters = STRING_TYPE_FILTERS.filter(
     option => !option.categories || stocked.some(tier => option.categories.includes(tier.string_category))
   );
@@ -1048,8 +1049,10 @@ export const ServiceSelect = ({ tiers, strings = [], item, onChange, vendorId, p
 // Service names like "Standard polyester" don't say which strings they mean, so
 // show the chosen service's strings, and every service side by side on request.
 // Own-string and shop's-choice services already explain themselves below.
-export const ServiceTierStrings = ({ tiers, strings, selectedTier }) => {
+export const ServiceTierStrings = ({ tiers, strings: catalogStrings, selectedTier }) => {
   const [comparing, setComparing] = useState(false);
+  // What the shop supplies for each service: only the strings it has in stock.
+  const strings = (catalogStrings || []).filter(isStockedString);
   const selectedText =
     selectedTier && !selectedTier.string_composition && !serviceTierRequiresOwnString(selectedTier)
       ? serviceTierStringsText(selectedTier, strings)
