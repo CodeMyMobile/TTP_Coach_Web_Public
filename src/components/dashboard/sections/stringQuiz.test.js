@@ -23,11 +23,15 @@ test('the five questions, level first, in the values the shared engine takes', (
   assert.equal(quizComplete({ level: 'advanced', arm: 'no', priority: 'spin', frequency: 'few', breakage: 'often' }), true);
 });
 
+// The groups of named strings, without own string or shop's choice.
+const stringGroupLabels = groups =>
+  groups.map(group => group.label).filter(label => label !== 'Bring your own string' && label !== 'No string to name');
+
 test('type chips narrow the string list, keeping the string already picked', () => {
   assert.equal(categoryInFilter('prem_poly', 'poly'), true);
   assert.equal(categoryInFilter('std_multi', 'poly'), false);
   const poly = stringPickGroups(tiers, strings, 'poly');
-  assert.deepEqual(poly.slice(0, -1).map(group => group.label), ['Premium Polyester']);
+  assert.deepEqual(stringGroupLabels(poly), ['Premium Polyester']);
   const keep = stringPickGroups(tiers, strings, 'poly', 'std_multi');
-  assert.deepEqual(keep.slice(0, -1).map(group => group.label), ['Standard Multifilament', 'Premium Polyester']);
+  assert.deepEqual(stringGroupLabels(keep), ['Standard Multifilament', 'Premium Polyester']);
 });

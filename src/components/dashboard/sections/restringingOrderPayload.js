@@ -447,7 +447,10 @@ const stringTitle = string => `${string?.brand || ''} ${string?.name || ''}`.tri
 
 // filterKey narrows the strings to a type (STRING_TYPE_FILTERS); the category of the string
 // already picked (keepCategory) always stays, so the pick never disappears from the list.
-export const stringPickGroups = (tiers = [], strings = [], filterKey = 'all', keepCategory = null) => {
+// ownLabel: "Player's own string" on a player's order, "My own string" on the coach's own.
+// Bringing your own string comes first, in its own group, so it isn't missed at the
+// bottom of a long list of the shop's strings.
+export const stringPickGroups = (tiers = [], strings = [], filterKey = 'all', keepCategory = null, { ownLabel = "Player's own string" } = {}) => {
   const categoryTiers = tiers.filter(tier => tier.string_category && !tier.string_composition);
   const groups = categoryTiers
     .filter(tier => tier.string_category === keepCategory || categoryInFilter(tier.string_category, filterKey))
@@ -459,16 +462,20 @@ export const stringPickGroups = (tiers = [], strings = [], filterKey = 'all', ke
         .map(string => ({ value: `s:${string.id}`, label: `${stringTitle(string)} · ${formatCents(restringUnitCents(tier, string))}` }))
     }))
     .filter(group => group.options.length);
+  const own = tiers
+    .filter(tier => serviceTierRequiresOwnString(tier))
+    .map(tier => ({ value: `t:${tier.id}`, label: `${ownLabel} · ${formatCents(tier.price_cents)}` }));
   const other = [
-    ...tiers
-      .filter(tier => serviceTierRequiresOwnString(tier))
-      .map(tier => ({ value: `t:${tier.id}`, label: `Player's own string · ${formatCents(tier.price_cents)}` })),
     ...categoryTiers.map(tier => ({ value: `t:${tier.id}`, label: `Shop's choice: ${serviceLabel(tier)} · ${formatCents(tier.price_cents)}` })),
     ...tiers
       .filter(tier => tier.string_composition)
       .map(tier => ({ value: `t:${tier.id}`, label: `${serviceLabel(tier)}, shop picks · ${formatCents(tier.price_cents)}` }))
   ];
-  return other.length ? [...groups, { label: 'No string to name', options: other }] : groups;
+  return [
+    ...(own.length ? [{ label: 'Bring your own string', options: own }] : []),
+    ...groups,
+    ...(other.length ? [{ label: 'No string to name', options: other }] : [])
+  ];
 };
 
 // The pick a racket's fields stand for.

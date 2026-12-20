@@ -585,7 +585,7 @@ test('a custom hybrid sends the crosses and costs labor plus half of each string
   assert.equal('crosses_string_id' in shop, false);
 });
 
-test('the string is picked first: strings by category with prices, then services with no string to name', () => {
+test('own string first, then strings by category with prices, then services with no string to name', () => {
   const tiers = [
     { id: 1, name: 'Restringing Only', price_cents: 2999, string_category: null },
     { id: 2, name: 'Restringing + Premium Polyester', price_cents: 4999, string_category: 'prem_poly' },
@@ -596,14 +596,18 @@ test('the string is picked first: strings by category with prices, then services
     { id: 11, brand: 'Solinco', name: 'Hyper-G', category: 'prem_poly', string_price_cents: null, restring_price_cents: null },
   ];
   const groups = stringPickGroups(tiers, strings);
-  assert.deepEqual(groups[0], {
+  assert.deepEqual(groups[0], { label: 'Bring your own string', options: [{ value: 't:1', label: "Player's own string · $29.99" }] });
+  assert.deepEqual(groups[1], {
     label: 'Premium Polyester',
     options: [
       { value: 's:12', label: 'Babolat RPM Blast · $51.99' },
       { value: 's:11', label: 'Solinco Hyper-G · $49.99' },
     ],
   });
-  assert.deepEqual(groups[1].options.map(option => option.value), ['t:1', 't:2', 't:9']);
+  assert.deepEqual(groups[2], { label: 'No string to name', options: groups[2].options });
+  assert.deepEqual(groups[2].options.map(option => option.value), ['t:2', 't:9']);
+  // The coach's own order names it as theirs.
+  assert.equal(stringPickGroups(tiers, strings, 'all', null, { ownLabel: 'My own string' })[0].options[0].label, 'My own string · $29.99');
 
   assert.deepEqual(stringPickPatch('s:12', tiers, strings), {
     string_id: '12', gauge: '', own_string_text: '', crosses_string_id: '', crosses_gauge: '',
