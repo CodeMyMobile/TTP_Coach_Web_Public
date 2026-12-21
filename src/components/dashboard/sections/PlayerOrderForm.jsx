@@ -977,7 +977,7 @@ const RacketSaleFields = ({ index, item, rackets, tiers, strings, removable, onC
 // The string, picked first: the shop's strings by category, narrowed by type chips, then the
 // services with no string to name. "Help me choose" asks about the client and picks one.
 // onChange gets the racket fields the pick sets (its service included).
-export const ServiceSelect = ({ tiers, strings = [], item, onChange, vendorId, playerId = '', profile = null }) => {
+export const ServiceSelect = ({ tiers, strings = [], item, onChange, vendorId, playerId = '', profile = null, ownStringLabel }) => {
   const [filter, setFilter] = useState('all');
   const [quizOpen, setQuizOpen] = useState(false);
   const pickedCategory = item?.string_selection === 'specified'
@@ -1036,7 +1036,7 @@ export const ServiceSelect = ({ tiers, strings = [], item, onChange, vendorId, p
         className="w-full min-w-0 rounded-lg border border-gray-200 p-3 text-sm"
       >
         <option value="">Choose a string</option>
-        {stringPickGroups(tiers, strings, filter, pickedCategory).map(group => (
+        {stringPickGroups(tiers, strings, filter, pickedCategory, ownStringLabel ? { ownLabel: ownStringLabel } : {}).map(group => (
           <optgroup key={group.label} label={group.label}>
             {group.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </optgroup>
